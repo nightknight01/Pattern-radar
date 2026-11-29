@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="人像攝影教練" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>AI 人像攝影教練｜男女生情境引導拍照 App</title>
+  <link id="apple-touch-icon" rel="apple-touch-icon" href="" />
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-hover: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --female: #f43f5e;
+      --female-soft: rgba(244, 63, 94, 0.16);
+      --male: #38bdf8;
+      --male-soft: rgba(56, 189, 248, 0.16);
+      --accent: #f59e0b;
+      --safe-top: env(safe-area-inset-top, 16px);
+      --safe-bottom: env(safe-area-inset-bottom, 16px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    .screen {
+      display: none;
+      min-height: 100dvh;
+      padding: calc(var(--safe-top) + 12px) 18px calc(var(--safe-bottom) + 24px);
+      max-width: 520px;
+      margin: 0 auto;
+    }
+
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .back-btn {
+      background: rgba(255, 255, 255, 0.08);
+      border: none;
+      color: var(--text);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .badge {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.18);
+      color: #fbbf24;
+      font-weight: 600;
+    }
+
+    /* Home Screen */
+    .hero {
+      text-align: center;
+      margin: 18px 0 28px;
+    }
+
+    .hero h1 {
+      font-size: 26px;
+      margin: 0 0 8px;
+      letter-spacing: 0.5px;
+    }
+
+    .hero p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .gender-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+      flex: 1;
+    }
+
+    .gender-card {
+      position: relative;
+      border-radius: 24px;
+      padding: 26px 22px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      overflow: hidden;
+    }
+
+    .gender-card:active {
+      transform: scale(0.98);
+    }
+
+    .gender-card.female {
+      background: linear-gradient(135deg, rgba(244, 63, 94, 0.25), rgba(30, 41, 59, 0.95));
+      border-color: rgba(244, 63, 94, 0.35);
+    }
+
+    .gender-card.male {
+      background: linear-gradient(135deg, rgba(56, 189, 248, 0.25), rgba(30, 41, 59, 0.95));
+      border-color: rgba(56, 189, 248, 0.35);
+    }
+
+    .gender-info h2 {
+      margin: 0 0 6px;
+      font-size: 22px;
+    }
+
+    .gender-info p {
+      margin: 0;
+      font-size: 13px;
+      color: #cbd5e1;
+      line-height: 1.5;
+    }
+
+    .gender-emoji {
+      font-size: 52px;
+      margin-left: 12px;
+      filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.35));
+    }
+
+    .tips-banner {
+      margin-top: 22px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 16px;
+      padding: 14px 16px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .tips-banner strong {
+      color: var(--text);
+    }
+
+    /* Scene List Screen */
+    .gender-switch {
+      display: flex;
+      background: var(--card);
+      padding: 4px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+
+    .switch-tab {
+      flex: 1;
+      text-align: center;
+      padding: 8px 0;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--muted);
+      transition: all 0.2s;
+    }
+
+    .switch-tab.active.female {
+      background: var(--female);
+      color: #fff;
+    }
+
+    .switch-tab.active.male {
+      background: var(--male);
+      color: #0f172a;
+    }
+
+    .scene-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .scene-card {
+      background: var(--card);
+      border-radius: 18px;
+      padding: 16px 18px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    .scene-card:active {
+      transform: scale(0.98);
+      background: var(--card-hover);
+    }
+
+    .scene-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+
+    .female-theme .scene-icon { background: var(--female-soft); }
+    .male-theme .scene-icon { background: var(--male-soft); }
+
+    .scene-meta h3 {
+      margin: 0 0 4px;
+      font-size: 16px;
+    }
+
+    .scene-meta p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* Guide Modal / Screen */
+    .guide-box {
+      background: var(--card);
+      border-radius: 24px;
+      padding: 22px 20px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      margin-bottom: 18px;
+    }
+
+    .guide-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .guide-header .icon {
+      font-size: 34px;
+    }
+
+    .guide-header h2 {
+      margin: 0 0 4px;
+      font-size: 20px;
+    }
+
+    .guide-header span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .guide-section {
+      margin-bottom: 16px;
+    }
+
+    .guide-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .guide-label {
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .female-accent { color: #fb7185; }
+    .male-accent { color: #38bdf8; }
+    .gold-accent { color: #fbbf24; }
+
+    .guide-text {
+      margin: 0;
+      font-size: 15px;
+      line-height: 1.6;
+      color: #f1f5f9;
+      background: rgba(15, 23, 42, 0.55);
+      padding: 12px 14px;
+      border-radius: 14px;
+    }
+
+    .cta-btn {
+      width: 100%;
+      padding: 16px;
+      border-radius: 16px;
+      border: none;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: auto;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.35);
+    }
+
+    .cta-btn.female { background: var(--female); color: #fff; }
+    .cta-btn.male { background: var(--male); color: #0f172a; }
+
+    /* Camera Screen */
+    #camera-screen {
+      padding: 0;
+      max-width: 100%;
+      background: #000;
+      position: relative;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    .fill-light-frame {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 25;
+      border: 0px solid transparent;
+      transition: border-width 0.2s ease, border-color 0.2s ease;
+    }
+
+    .fill-light-frame.white {
+      border: 22px solid rgba(255, 255, 255, 0.92);
+      box-shadow: inset 0 0 40px rgba(255, 255, 255, 0.85);
+    }
+
+    .fill-light-frame.warm {
+      border: 22px solid rgba(255, 224, 178, 0.92);
+      box-shadow: inset 0 0 40px rgba(255, 213, 153, 0.85);
+    }
+
+    .cam-top-overlay {
+      position: absolute;
+      top: calc(var(--safe-top) + 8px);
+      left: 12px;
+      right: 12px;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .cam-nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pill-btn {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #fff;
+      padding: 7px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .pill-btn.active {
+      background: #f59e0b;
+      color: #0f172a;
+      border-color: #f59e0b;
+    }
+
+    .prompt-ticker {
+      background: rgba(15, 23, 42, 0.76);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 9px 12px;
+      font-size: 12px;
+      line-height: 1.45;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .tts-btn {
+      background: #10b981;
+      color: #052e16;
+      border: none;
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .viewfinder-wrap {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #000;
+      overflow: hidden;
+    }
+
+    .aspect-box {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 100vw;
+      overflow: hidden;
+      transition: all 0.25s ease;
+    }
+
+    .aspect-box.ratio-3-4 {
+      aspect-ratio: 3 / 4;
+      height: auto;
+      max-height: 74dvh;
+    }
+
+    .aspect-box.ratio-1-1 {
+      aspect-ratio: 1 / 1;
+      height: auto;
+      max-height: 70dvh;
+    }
+
+    .aspect-box.ratio-9-16 {
+      width: 100%;
+      height: 100%;
+    }
+
+    video#video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    video#video.mirrored {
+      transform: scaleX(-1);
+    }
+
+    /* Grid Overlay */
+    .grid-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+    }
+
+    .grid-overlay.hidden { display: none; }
+
+    .grid-cell {
+      border: 0.5px solid rgba(255, 255, 255, 0.35);
+    }
+
+    /* Ghost Pose SVG Overlay */
+    .pose-overlay {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 12;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 4%;
+    }
+
+    .pose-overlay.hidden { display: none; }
+
+    .pose-overlay svg {
+      width: 78%;
+      height: 82%;
+      opacity: 0.58;
+      filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.7));
+    }
+
+    /* Quick Toast */
+    .checklist-toast {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(15, 23, 42, 0.88);
+      border: 1px solid rgba(251, 191, 36, 0.5);
+      color: #fef3c7;
+      padding: 12px 18px;
+      border-radius: 16px;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      z-index: 35;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      width: 82%;
+      max-width: 320px;
+    }
+
+    .checklist-toast.show {
+      opacity: 1;
+    }
+
+    /* Brightness Slider */
+    .brightness-bar {
+      position: absolute;
+      right: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 28;
+      background: rgba(15, 23, 42, 0.65);
+      padding: 10px 6px;
+      border-radius: 999px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .brightness-bar span {
+      font-size: 12px;
+    }
+
+    .brightness-bar input[type="range"] {
+      writing-mode: vertical-lr;
+      direction: rtl;
+      width: 20px;
+      height: 110px;
+      accent-color: #fbbf24;
+    }
+
+    /* Bottom Controls */
+    .cam-bottom-controls {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 30;
+      background: linear-gradient(to top, rgba(0, 0, 0, 0.92), rgba(0, 0, 0, 0.55), transparent);
+      padding: 14px 18px calc(var(--safe-bottom) + 14px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .mode-row {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .shutter-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+    }
+
+    .side-action {
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      color: #fff;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .shutter-btn {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: #fff;
+      border: 4px solid rgba(255, 255, 255, 0.45);
+      box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.4);
+      cursor: pointer;
+      position: relative;
+      transition: transform 0.1s;
+    }
+
+    .shutter-btn:active {
+      transform: scale(0.92);
+    }
+
+    .shutter-btn.bursting::after {
+      content: "3連拍";
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 800;
+      color: #e11d48;
+    }
+
+    /* Flash effect */
+    .flash-fx {
+      position: absolute;
+      inset: 0;
+      background: #fff;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 40;
+      transition: opacity 0.12s ease;
+    }
+
+    /* Review Modal */
+    .review-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.97);
+      z-index: 50;
+      display: none;
+      flex-direction: column;
+      padding: calc(var(--safe-top) + 12px) 16px calc(var(--safe-bottom) + 16px);
+    }
+
+    .review-modal.active {
+      display: flex;
+    }
+
+    .review-preview {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      margin: 10px 0;
+    }
+
+    .review-preview img {
+      max-width: 100%;
+      max-height: 100%;
+      border-radius: 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .burst-thumbs {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .burst-thumbs img {
+      width: 64px;
+      height: 84px;
+      object-fit: cover;
+      border-radius: 10px;
+      border: 2px solid transparent;
+      opacity: 0.6;
+      cursor: pointer;
+    }
+
+    .burst-thumbs img.selected {
+      border-color: #fbbf24;
+      opacity: 1;
+      transform: scale(1.05);
+    }
+
+    .review-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .action-btn {
+      padding: 14px;
+      border-radius: 14px;
+      border: none;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+    }
+
+    .btn-primary {
+      background: #10b981;
+      color: #052e16;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- SCREEN 1: HOME (GENDER SELECTION) -->
+  <section id="home-screen" class="screen active">
+    <div class="top-bar">
+      <span class="badge">📸 AI 人像攝影教練</span>
+      <span style="font-size:12px;color:var(--muted);">PWA 實戰版</span>
+    </div>
+
+    <div class="hero">
+      <h1>今天要幫誰拍大片？</h1>
+      <p>先選擇拍攝對象，再挑選現場對應場景<br>內建構圖線稿、語音引導與 3 連拍挑選</p>
+    </div>
+
+    <div class="gender-grid">
+      <div class="gender-card female" onclick="selectGender('female')">
+        <div class="gender-info">
+          <h2>拍女生（女友模式）</h2>
+          <p>低角度九宮格長腿構圖、破線破面顯瘦姿勢、自然回眸抓拍引導</p>
+        </div>
+        <div class="gender-emoji">👧</div>
+      </div>
+
+      <div class="gender-card male" onclick="selectGender('male')">
+        <div class="gender-info">
+          <h2>拍男生（男友穿搭）</h2>
+          <p>45° 前後腳空間感、手部不尷尬公式、舌頂上顎收下顎線秘笈</p>
+        </div>
+        <div class="gender-emoji">👦</div>
+      </div>
+    </div>
+
+    <div class="tips-banner">
+      <strong>💡 iPhone 安裝小提示：</strong>在 Safari 點擊下方「分享」→「加入主畫面」，即可像原生 App 一樣全螢幕開啟使用！
+    </div>
+  </section>
+
+  <!-- SCREEN 2: SCENE SELECTION -->
+  <section id="scene-screen" class="screen">
+    <div class="top-bar">
+      <button class="back-btn" onclick="goHome()">← 回首頁</button>
+      <span id="scene-mode-badge" class="badge">女生場景庫</span>
+    </div>
+
+    <div class="gender-switch">
+      <div id="tab-female" class="switch-tab female active" onclick="selectGender('female')">👧 拍女生</div>
+      <div id="tab-male" class="switch-tab male" onclick="selectGender('male')">👦 拍男生</div>
+    </div>
+
+    <div id="scene-list" class="scene-list"></div>
+  </section>
+
+  <!-- SCREEN 3: PRE-SHOOT GUIDE -->
+  <section id="guide-screen" class="screen">
+    <div class="top-bar">
+      <button class="back-btn" onclick="backToScenes()">← 換個場景</button>
+      <span class="badge">10 秒拍前速讀</span>
+    </div>
+
+    <div class="guide-box">
+      <div class="guide-header">
+        <div id="guide-icon" class="icon">🚶‍♀️</div>
+        <div>
+          <h2 id="guide-title">戶外街拍與步行抓拍</h2>
+          <span id="guide-subtitle">女生人像｜動態抓拍</span>
+        </div>
+      </div>
+
+      <div class="guide-section">
+        <div id="label-camera" class="guide-label female-accent">📐 你的機位與構圖設定</div>
+        <p id="guide-camera" class="guide-text"></p>
+      </div>
+
+      <div class="guide-section">
+        <div class="guide-label gold-accent">🗣️ 直接念給對方的引導話術</div>
+        <p id="guide-speech" class="guide-text"></p>
+      </div>
+
+      <div class="guide-section">
+        <div class="guide-label" style="color:#34d399;">✨ 核心出片口訣</div>
+        <p id="guide-tip" class="guide-text"></p>
+      </div>
+    </div>
+
+    <button id="start-cam-btn" class="cta-btn female" onclick="startCamera()">
+      📷 開始拍照（開啟實戰取景器）
+    </button>
+  </section>
+
+  <!-- SCREEN 4: LIVE CAMERA VIEWFINDER -->
+  <section id="camera-screen" class="screen">
+    <div id="fill-light" class="fill-light-frame"></div>
+    <div id="flash-fx" class="flash-fx"></div>
+
+    <div class="cam-top-overlay">
+      <div class="cam-nav">
+        <button class="pill-btn" onclick="stopCamera()">✕ 結束</button>
+        <button id="btn-pose" class="pill-btn active" onclick="togglePose()">🧍 線稿開</button>
+        <button id="btn-grid" class="pill-btn active" onclick="toggleGrid()"># 九宮格</button>
+        <button id="btn-light" class="pill-btn" onclick="cycleFillLight()">💡 補光關</button>
+      </div>
+
+      <div class="prompt-ticker">
+        <span id="cam-prompt-text">順著路慢慢走，聽到喊名字再回頭笑。</span>
+        <button class="tts-btn" onclick="speakPrompt()">🗣️ 念引導詞</button>
+      </div>
+    </div>
+
+    <div class="brightness-bar">
+      <span>☀️</span>
+      <input id="brightness-slider" type="range" min="80" max="150" value="105" oninput="updateBrightness(this.value)" />
+      <span id="brightness-val" style="font-size:10px;color:#cbd5e1;">105%</span>
+    </div>
+
+    <div class="viewfinder-wrap">
+      <div id="aspect-box" class="aspect-box ratio-3-4">
+        <video id="video" autoplay playsinline muted></video>
+        <div id="grid-overlay" class="grid-overlay">
+          <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+          <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+          <div class="grid-cell"></div><div class="grid-cell"></div><div class="grid-cell"></div>
+        </div>
+        <div id="pose-overlay" class="pose-overlay"></div>
+      </div>
+      <div id="checklist-toast" class="checklist-toast">
+        ✨ 擦一下鏡頭｜腳底貼近畫面底線｜記得用「念引導詞」抓拍！
+      </div>
+    </div>
+
+    <div class="cam-bottom-controls">
+      <div class="mode-row">
+        <button id="ratio-3-4" class="pill-btn active" onclick="setRatio('3-4')">3:4 人像</button>
+        <button id="ratio-9-16" class="pill-btn" onclick="setRatio('9-16')">9:16 限動</button>
+        <button id="ratio-1-1" class="pill-btn" onclick="setRatio('1-1')">1:1 正方</button>
+        <button id="burst-toggle" class="pill-btn" onclick="toggleBurst()">⚡ 單張</button>
+      </div>
+
+      <div class="shutter-row">
+        <button class="side-action" onclick="flipCamera()" title="切換前後鏡頭">🔄</button>
+        <button id="shutter-btn" class="shutter-btn" onclick="handleCapture()"></button>
+        <button class="side-action" onclick="toggleMirror()" title="左右鏡像">🪞</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- REVIEW MODAL -->
+  <div id="review-modal" class="review-modal">
+    <div class="top-bar" style="margin-bottom:4px;">
+      <button class="back-btn" onclick="closeReview()">← 重拍一張</button>
+      <span id="review-badge" class="badge">照片預覽</span>
+    </div>
+
+    <div class="review-preview">
+      <img id="review-img" src="" alt="Captured Photo" />
+    </div>
+
+    <div id="burst-thumbs" class="burst-thumbs" style="display:none;"></div>
+
+    <div class="review-actions">
+      <button class="action-btn btn-secondary" onclick="downloadPhoto()">⬇️ 下載圖片</button>
+      <button class="action-btn btn-primary" onclick="shareToPhotos()">📲 存進 iPhone 相簿</button>
+    </div>
+  </div>
+
+  <canvas id="canvas" style="display:none;"></canvas>
+
+  <script>
+    // Generate dynamic PNG App Icon for iPhone Home Screen
+    (function generateAppIcon() {
+      const c = document.createElement('canvas');
+      c.width = 180; c.height = 180;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 180, 180);
+      grad.addColorStop(0, '#f43f5e');
+      grad.addColorStop(1, '#0f172a');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 180, 180);
+      ctx.font = '88px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('📸', 90, 96);
+      document.getElementById('apple-touch-icon').href = c.toDataURL('image/png');
+    })();
+
+    // Pose SVG Silhouettes
+    const POSE_SVGS = {
+      walk: `<svg viewBox="0 0 200 320" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5">
+        <circle cx="95" cy="52" r="22"/>
+        <path d="M95 74 L90 155"/>
+        <path d="M92 92 L65 130 L52 108"/>
+        <path d="M92 92 L125 135 L132 162"/>
+        <path d="M90 155 L68 235 L58 302"/>
+        <path d="M90 155 L118 228 L138 296"/>
+      </svg>`,
+      stairs: `<svg viewBox="0 0 200 320" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5">
+        <path d="M15 260 L75 260 L75 215 L135 215 L135 170 L185 170" opacity="0.45"/>
+        <circle cx="72" cy="78" r="21"/>
+        <path d="M74 99 L84 175"/>
+        <path d="M78 118 L52 165 L65 175"/>
+        <path d="M84 175 L125 182 L112 248"/>
+        <path d="M84 175 L142 238 L168 298"/>
+      </svg>`,
+      wall: `<svg viewBox="0 0 200 320" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5">
+        <line x1="58" y1="20" x2="58" y2="305" opacity="0.45"/>
+        <circle cx="88" cy="54" r="22"/>
+        <path d="M82 76 L76 160"/>
+        <path d="M80 96 L108 132 L85 152"/>
+        <path d="M76 160 L74 235 L74 302"/>
+        <path d="M76 160 L108 212 L64 236"/>
+      </svg>`,
+      beach: `<svg viewBox="0 0 200 320" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5">
+        <line x1="10" y1="215" x2="190" y2="215" opacity="0.4"/>
+        <circle cx="100" cy="115" r="16"/>
+        <path d="M100 131 L100 198"/>
+        <path d="M100 144 L62 118"/>
+        <path d="M100 144 L138 118"/>
+        <path d="M100 198 L86 278"/>
+        <path d="M100 198 L114 278"/>
+      </svg>`,
+      cafe: `<svg viewBox="0 0 200 320" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="6 5">
+        <line x1="25" y1="245" x2="175" y2="245" opacity="0.5"/>
+        <circle cx="102" cy="88" r="28"/>
+        <path d="M100 116 C75 130, 68 185, 68 245"/>
+        <path d="M100 116 C128 130, 136 185, 136 245"/>
+        <path d="M74 155 L92 195 L112 195 L128 155"/>
+        <rect x="92" y="182" width="20" height="24" rx="4"/>
+      </svg>`
+    };
+
+    // Scene Database
+    const SCENES = {
+      female: [
+        {
+          id: 'f-street',
+          icon: '🚶‍♀️',
+          title: '戶外街拍與步行抓拍',
+          sub: '自然動態｜連拍首選',
+          camera: '蹲低微仰角 30°，開啟九宮格將人物放左或右三分線，前方保留視線延伸空間。',
+          speech: '不要看鏡頭，順著人行道慢慢往前走，邊走邊自然撥一下頭髮，聽到我喊一二三再回頭笑！',
+          tip: '搭配下方「⚡ 3連拍」捕捉回頭瞬間，腳底貼近畫面底線最顯腿長。',
+          pose: 'walk'
+        },
+        {
+          id: 'f-stairs',
+          icon: '🪜',
+          title: '樓梯與幾何階梯',
+          sub: '引導線構圖｜逆天長腿',
+          camera: '利用樓梯扶手與階梯斜線做引導線，臉部對齊左上交叉點，延伸的雙腿放右下角落。',
+          speech: '坐在階梯上，一隻腳往前伸直貼近鏡頭角落，另一隻腳微彎錯落，身體微後靠、手自然撐階梯。',
+          tip: '雙腿千萬不要重疊在一起，「一伸一彎」才有高低錯落感。',
+          pose: 'stairs'
+        },
+        {
+          id: 'f-wall',
+          icon: '🧱',
+          title: '質感牆面與特色轉角',
+          sub: '破面顯瘦｜消除站姿尷尬',
+          camera: '稍微靠近牆面拍攝，裁切掉雜亂的周邊建築與路人，讓質感牆面填滿背景。',
+          speech: '單肩輕靠在牆面上，一隻腳微曲踩牆或往前伸，頭微微歪向另一側看遠方不看鏡頭。',
+          tip: '身體側 45 度減少畫面寬度，頭與身體不要朝同一個方向。',
+          pose: 'wall'
+        },
+        {
+          id: 'f-beach',
+          icon: '🌊',
+          title: '海邊與開闊大景',
+          sub: '景帶人故事感｜逆光剪影',
+          camera: '使用 3:4 或 9:16 保留大片天空與海面；若逆光臉暗，拉高右側亮度滑桿或開補光。',
+          speech: '側身面向大海張開雙手深呼吸，或者背對鏡頭往前跑幾步再回頭看我！',
+          tip: '人物縮小放在畫面三分線交點，留白越乾淨越有日系電影感。',
+          pose: 'beach'
+        },
+        {
+          id: 'f-cafe',
+          icon: '☕',
+          title: '咖啡廳與室內窗邊坐姿',
+          sub: '道具互動｜溫柔氛圍',
+          camera: '靠近桌面避開雜物，利用窗邊側光打亮臉部立體感，鏡頭與眼睛等高或微俯拍。',
+          speech: '雙手捧著咖啡杯靠近臉頰，手肘輕靠桌面，眼神看杯子或望向窗外微笑。',
+          tip: '室內偏暗時可開啟上方「💡 補光」並把亮度調至 115%~125%。',
+          pose: 'cafe'
+        }
+      ],
+      male: [
+        {
+          id: 'm-street',
+          icon: '🕶️',
+          title: '戶外街拍與帥氣跨步',
+          sub: '45° 空間感｜男友穿搭',
+          camera: '攝影師蹲低由下往上仰拍，人物置於九宮格中線或三分線，腳底貼近畫面底邊。',
+          speech: '身體側 45 度往前自然邁步，靠近鏡頭那隻腳跨出去、重心微後仰，一手插口袋、一手整理袖口！',
+          tip: '不要定格僵住，邊走邊按「⚡ 3連拍」抓跨步瞬間最自然。',
+          pose: 'walk'
+        },
+        {
+          id: 'm-stairs',
+          icon: '👟',
+          title: '樓梯與低重心蹲坐',
+          sub: '秀球鞋構圖｜立體下顎線',
+          camera: '由下往上斜角拍攝，利用階梯製造縱深感，把球鞋或褲管線條放在前景角落。',
+          speech: '坐在階梯上或一腳踩高一腳踩低，身體拉直微後傾，手肘搭膝蓋，舌頭頂上顎收下巴！',
+          tip: '舌頭輕頂上顎能瞬間消除雙下巴、讓側臉下顎線更立體。',
+          pose: 'stairs'
+        },
+        {
+          id: 'm-wall',
+          icon: '🏢',
+          title: '質感牆面與靠牆穿搭',
+          sub: '手部不尷尬公式｜率性靠牆',
+          camera: '平視或微仰角拍攝，讓牆面材質充滿背景，人物站在三分線位置保留留白。',
+          speech: '單肩輕鬆靠牆，一隻腳微勾踩牆面；一手插口袋，另一手假裝看手錶或摸帽子後腦勺！',
+          tip: '雙手千萬別垂直貼大腿，「插口袋＋摸錶/摸下巴/抱胸」是萬用公式。',
+          pose: 'wall'
+        },
+        {
+          id: 'm-beach',
+          icon: '🌅',
+          title: '海邊與開闊風景',
+          sub: '側顏下顎線｜背影意境',
+          camera: '採用三分法構圖，人物放畫面左或右下方，留出 2/3 天空與海景。',
+          speech: '雙手插後口袋或自然吹風，側身看向大海展現側臉線條，聽到指令再隨性回頭！',
+          tip: '側臉看海時稍微抬高下巴 5 度，輪廓線條會更俐落。',
+          pose: 'beach'
+        },
+        {
+          id: 'm-cafe',
+          icon: '🥃',
+          title: '咖啡廳與室內坐姿',
+          sub: '成熟質感｜窗光側拍',
+          camera: '避開桌面凌亂餐具，利用窗邊自然光打亮側臉，與眼睛等高拍攝。',
+          speech: '身體轉側 30 度微前傾，一手自然拿咖啡杯、另一手輕摸下巴或整理領口，眼神看窗外。',
+          tip: '背部不要完全駝背靠死椅背，微前傾更有精神與氣場。',
+          pose: 'cafe'
+        }
+      ]
+    };
+
+    let currentGender = 'female';
+    let currentScene = SCENES.female[0];
+    let stream = null;
+    let facingMode = 'environment';
+    let isMirrored = false;
+    let showPose = true;
+    let showGrid = true;
+    let fillLightState = 0; // 0: off, 1: white, 2: warm
+    let currentRatio = '3-4';
+    let isBurstMode = false;
+    let capturedPhotos = [];
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function goHome() {
+      showScreen('home-screen');
+    }
+
+    function selectGender(gender) {
+      currentGender = gender;
+      const badge = document.getElementById('scene-mode-badge');
+      const tabF = document.getElementById('tab-female');
+      const tabM = document.getElementById('tab-male');
+      const list = document.getElementById('scene-list');
+
+      if (gender === 'female') {
+        badge.textContent = '👧 女生場景庫';
+        tabF.classList.add('active');
+        tabM.classList.remove('active');
+        list.className = 'scene-list female-theme';
+      } else {
+        badge.textContent = '👦 男生場景庫';
+        tabM.classList.add('active');
+        tabF.classList.remove('active');
+        list.className = 'scene-list male-theme';
+      }
+
+      list.innerHTML = SCENES[gender].map((sc, idx) => `
+        <div class="scene-card" onclick="openGuide(${idx})">
+          <div class="scene-icon">${sc.icon}</div>
+          <div class="scene-meta">
+            <h3>${sc.title}</h3>
+            <p>${sc.sub}</p>
+          </div>
+        </div>
+      `).join('');
+
+      showScreen('scene-screen');
+    }
+
+    function backToScenes() {
+      selectGender(currentGender);
+    }
+
+    function openGuide(idx) {
+      currentScene = SCENES[currentGender][idx];
+      document.getElementById('guide-icon').textContent = currentScene.icon;
+      document.getElementById('guide-title').textContent = currentScene.title;
+      document.getElementById('guide-subtitle').textContent =
+        (currentGender === 'female' ? '👧 女生人像｜' : '👦 男生穿搭｜') + currentScene.sub;
+      document.getElementById('guide-camera').textContent = currentScene.camera;
+      document.getElementById('guide-speech').textContent = `「${currentScene.speech}」`;
+      document.getElementById('guide-tip').textContent = currentScene.tip;
+
+      const labelCam = document.getElementById('label-camera');
+      const ctaBtn = document.getElementById('start-cam-btn');
+      labelCam.className = 'guide-label ' + (currentGender === 'female' ? 'female-accent' : 'male-accent');
+      ctaBtn.className = 'cta-btn ' + currentGender;
+
+      showScreen('guide-screen');
+    }
+
+    async function startCamera() {
+      document.getElementById('cam-prompt-text').textContent = currentScene.speech;
+      document.getElementById('pose-overlay').innerHTML = POSE_SVGS[currentScene.pose] || '';
+      showScreen('camera-screen');
+
+      const toast = document.getElementById('checklist-toast');
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2600);
+
+      await initStream();
+    }
+
+    async function initStream() {
+      if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+      }
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: {
+            facingMode: facingMode,
+            width: { ideal: 1920 },
+            height: { ideal: 1440 }
+          },
+          audio: false
+        });
+        const video = document.getElementById('video');
+        video.srcObject = stream;
+        isMirrored = (facingMode === 'user');
+        video.classList.toggle('mirrored', isMirrored);
+      } catch (err) {
+        alert('無法開啟相機，請確認使用 Safari 並允許相機權限：' + err.message);
+      }
+    }
+
+    function stopCamera() {
+      if (stream) {
+        stream.getTracks().forEach(t => t.stop());
+        stream = null;
+      }
+      window.speechSynthesis && window.speechSynthesis.cancel();
+      showScreen('guide-screen');
+    }
+
+    function flipCamera() {
+      facingMode = (facingMode === 'environment') ? 'user' : 'environment';
+      initStream();
+    }
+
+    function toggleMirror() {
+      isMirrored = !isMirrored;
+      document.getElementById('video').classList.toggle('mirrored', isMirrored);
+    }
+
+    function togglePose() {
+      showPose = !showPose;
+      document.getElementById('pose-overlay').classList.toggle('hidden', !showPose);
+      const btn = document.getElementById('btn-pose');
+      btn.classList.toggle('active', showPose);
+      btn.textContent = showPose ? '🧍 線稿開' : '🧍 線稿關';
+    }
+
+    function toggleGrid() {
+      showGrid = !showGrid;
+      document.getElementById('grid-overlay').classList.toggle('hidden', !showGrid);
+      const btn = document.getElementById('btn-grid');
+      btn.classList.toggle('active', showGrid);
+    }
+
+    function cycleFillLight() {
+      fillLightState = (fillLightState + 1) % 3;
+      const frame = document.getElementById('fill-light');
+      const btn = document.getElementById('btn-light');
+      frame.className = 'fill-light-frame';
+      if (fillLightState === 0) {
+        btn.classList.remove('active');
+        btn.textContent = '💡 補光關';
+      } else if (fillLightState === 1) {
+        frame.classList.add('white');
+        btn.classList.add('active');
+        btn.textContent = '💡 柔白光';
+      } else {
+        frame.classList.add('warm');
+        btn.classList.add('active');
+        btn.textContent = '💡 暖黃光';
+      }
+    }
+
+    function updateBrightness(val) {
+      document.getElementById('brightness-val').textContent = val + '%';
+      document.getElementById('video').style.filter = `brightness(${val}%)`;
+    }
+
+    function setRatio(ratio) {
+      currentRatio = ratio;
+      const box = document.getElementById('aspect-box');
+      box.className = 'aspect-box ratio-' + ratio;
+      ['3-4', '9-16', '1-1'].forEach(r => {
+        document.getElementById('ratio-' + r).classList.toggle('active', r === ratio);
+      });
+    }
+
+    function toggleBurst() {
+      isBurstMode = !isBurstMode;
+      const btn = document.getElementById('burst-toggle');
+      btn.classList.toggle('active', isBurstMode);
+      btn.textContent = isBurstMode ? '⚡ 3連拍' : '⚡ 單張';
+    }
+
+    function speakPrompt() {
+      if (!('speechSynthesis' in window)) {
+        alert('此瀏覽器不支援語音朗讀');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(currentScene.speech);
+      utter.lang = 'zh-TW';
+      utter.rate = 1.02;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function triggerFlash() {
+      const fx = document.getElementById('flash-fx');
+      fx.style.opacity = '0.85';
+      setTimeout(() => { fx.style.opacity = '0'; }, 110);
+    }
+
+    function captureSingleFrame() {
+      const video = document.getElementById('video');
+      const canvas = document.getElementById('canvas');
+      const vw = video.videoWidth || 1080;
+      const vh = video.videoHeight || 1440;
+
+      let targetAspect = 3 / 4;
+      if (currentRatio === '9-16') targetAspect = 9 / 16;
+      if (currentRatio === '1-1') targetAspect = 1;
+
+      const videoAspect = vw / vh;
+      let sx = 0, sy = 0, sw = vw, sh = vh;
+
+      if (videoAspect > targetAspect) {
+        sw = vh * targetAspect;
+        sx = (vw - sw) / 2;
+      } else {
+        sh = vw / targetAspect;
+        sy = (vh - sh) / 2;
+      }
+
+      canvas.width = Math.round(sw);
+      canvas.height = Math.round(sh);
+      const ctx = canvas.getContext('2d');
+
+      const brightness = document.getElementById('brightness-slider').value;
+      ctx.filter = `brightness(${brightness}%)`;
+
+      ctx.save();
+      if (isMirrored) {
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(video, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+      ctx.restore();
+
+      triggerFlash();
+      return canvas.toDataURL('image/jpeg', 0.92);
+    }
+
+    async function handleCapture() {
+      const shutter = document.getElementById('shutter-btn');
+      capturedPhotos = [];
+
+      if (!isBurstMode) {
+        capturedPhotos.push(captureSingleFrame());
+        openReview();
+      } else {
+        shutter.classList.add('bursting');
+        shutter.disabled = true;
+        for (let i = 0; i < 3; i++) {
+          capturedPhotos.push(captureSingleFrame());
+          if (i < 2) await new Promise(r => setTimeout(r, 500));
+        }
+        shutter.classList.remove('bursting');
+        shutter.disabled = false;
+        openReview();
+      }
+    }
+
+    function openReview() {
+      const modal = document.getElementById('review-modal');
+      const mainImg = document.getElementById('review-img');
+      const thumbs = document.getElementById('burst-thumbs');
+      const badge = document.getElementById('review-badge');
+
+      mainImg.src = capturedPhotos[0];
+
+      if (capturedPhotos.length > 1) {
+        badge.textContent = '⚡ 點選最自然的一張';
+        thumbs.style.display = 'flex';
+        thumbs.innerHTML = capturedPhotos.map((src, i) => `
+          <img src="${src}" class="${i === 0 ? 'selected' : ''}" onclick="selectBurstThumb(${i}, this)" />
+        `).join('');
+      } else {
+        badge.textContent = '照片預覽';
+        thumbs.style.display = 'none';
+      }
+
+      modal.classList.add('active');
+    }
+
+    function selectBurstThumb(idx, el) {
+      document.getElementById('review-img').src = capturedPhotos[idx];
+      document.querySelectorAll('#burst-thumbs img').forEach(img => img.classList.remove('selected'));
+      el.classList.add('selected');
+    }
+
+    function closeReview() {
+      document.getElementById('review-modal').classList.remove('active');
+    }
+
+    function downloadPhoto() {
+      const dataUrl = document.getElementById('review-img').src;
+      const a = document.createElement('a');
+      a.href = dataUrl;
+      a.download = `Portrait_${new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')}.jpg`;
+      a.click();
+    }
+
+    async function shareToPhotos() {
+      const dataUrl = document.getElementById('review-img').src;
+      try {
+        const res = await fetch(dataUrl);
+        const blob = await res.blob();
+        const file = new File([blob], 'portrait_photo.jpg', { type: 'image/jpeg' });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          await navigator.share({
+            files: [file],
+            title: 'AI 人像攝影教練作品'
+          });
+        } else {
+          downloadPhoto();
+        }
+      } catch (err) {
+        if (err.name !== 'AbortError') {
+          downloadPhoto();
+        }
+      }
+    }
+  </script>
+</body>
+</html>
