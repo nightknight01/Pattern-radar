@@ -171,6 +171,75 @@
     "alert_below": 130,
     "watch_below": 167
   },
+  "cashbot": {
+    "_說明": "現金比重機器人 v5・16 項（首頁橫幅＋#/cashbot）。這是我們自己設計的模型，不是強基金的方法；權重、門檻都是設計值，未經完整回測校準。v5 相對 v4：拿掉 spx（6）、twii（7）兩項指數 vs 200 日線，換成市場廣度 brtw 台股站上 200 日線比例 4、brus S&P 500 站上 200 日線比例 4；新增美國衰退警訊 sahm 薩姆規則 5、claims 初領失業金 4（共 17）；不足的 4 由 margin 14→12、vts 7→6、shock 6→5 補；VIX 19、HY 15 不變，合計 100。薩姆規則沒有覆寫下限（只是加分警訊）。sahm_max_age_days／claims_max_age_days＝月／週資料過期天數；breadth_gap_hint＝美股廣度減台股廣度超過幾個百分點時顯示「美強台弱」提示（不計分）。weights、map_pts、buffett_manual 在這裡是整個換掉（不是逐項合併）。map_pts＝[R, 公式現金%]，中間線性內插；warn_*／hard_*／stop_vix／floor_cap＝覆寫（現金下限，現金＝max(公式, 下限)）；stepdown_days＝連續幾個交易日目標較低且 VIX<stepdown_vix_below 才降一格；buffett_manual 的 us_elevated、tw_elevated 都填 true 才啟用 15% 下限（免費資料未驗證，預設 null＝不啟用）；capex_max_age_days＝七巨頭最新完整季度的季末超過這麼多天就視為過期。改這一區會變更 params 雜湊，下一次批次會自動重新掃描。",
+    "weights": {
+      "vix": 19,
+      "vts": 6,
+      "margin": 12,
+      "hy": 15,
+      "brtw": 4,
+      "brus": 4,
+      "sox": 3,
+      "foreign": 3,
+      "twd": 3,
+      "y10_3m": 4,
+      "shock": 5,
+      "spread": 4,
+      "pcr": 5,
+      "capex": 4,
+      "sahm": 5,
+      "claims": 4
+    },
+    "map_pts": [
+      [
+        0,
+        10
+      ],
+      [
+        30,
+        10
+      ],
+      [
+        50,
+        30
+      ],
+      [
+        70,
+        60
+      ],
+      [
+        100,
+        80
+      ]
+    ],
+    "round_to": 10,
+    "min_cash": 10,
+    "max_cash": 80,
+    "ema_days": 3,
+    "warn_vix": 25,
+    "warn_vix_days": 2,
+    "warn_vts": 1.0,
+    "warn_floor": 40,
+    "hard_vix": 28,
+    "hard_margin": 140,
+    "hard_floor": 60,
+    "official_call": 130,
+    "stop_vix": 35,
+    "floor_cap": 70,
+    "stepdown_days": 5,
+    "stepdown_vix_below": 30,
+    "max_age_days": 6,
+    "buffett_floor": 15,
+    "buffett_manual": {
+      "us_elevated": null,
+      "tw_elevated": null
+    },
+    "capex_max_age_days": 200,
+    "sahm_max_age_days": 60,
+    "claims_max_age_days": 21,
+    "breadth_gap_hint": 20
+  },
   "sector": {
     "_說明": "類股綜合分權重與命中門檻",
     "w1": 0.4,
