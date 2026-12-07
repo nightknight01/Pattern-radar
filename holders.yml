@@ -1,0 +1,21 @@
+# 型態雷達：大戶週報 每週六觸發一次（v17.2 新增；不改 radar.yml 的排程）
+# 這個檔案要放在 .github/workflows/holders.yml
+# 做的事：週六叫 radar.yml 跑一次 → 4b 步驟抓集保戶股權分散表（週五資料）→ 更新大戶週報並部署網站。
+# 不需要任何 Secret（用內建的 github.token）。平日 radar.yml 照常跑，也會順便重算同一週。
+name: 大戶週報每週觸發
+on:
+  schedule:
+    - cron: "0 2 * * 6"      # 台北週六 10:00（集保週五資料週六上午前已公布；GitHub 排程可能晚 5–30 分）
+  workflow_dispatch:
+permissions:
+  actions: write
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: 觸發 radar.yml
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow run radar.yml --ref "${{ github.event.repository.default_branch }}"
