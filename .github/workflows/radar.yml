@@ -1,5 +1,6 @@
 # 型態雷達：每個交易日盤後自動更新（抓資料 → 掃描 → 回測 → 寄信 → 更新網站）
 # 這個檔案要放在 .github/workflows/radar.yml
+# 2026-12-09：07:17 補跑的檢查加上「RSS 有新集數也補跑」。
 # 2026-12-09：排程避開 :00／:30（GitHub 最塞的時段，12/7–12/8 實測每次晚 11–14 小時），並加早上 07:17 補跑。
 name: 型態雷達每日更新
 on:
@@ -30,7 +31,7 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy_retry.outputs.page_url || steps.deploy.outputs.page_url }}
     steps:
-      # 只有 07:17 補跑會做這個檢查；其他排程與手動執行一律照跑。
+      # 只有 07:17 補跑會做這個檢查（股價、融資融券、節目集數三項都是最新才略過）；其他排程與手動執行一律照跑。
       - name: 補跑前檢查（已更新就略過）
         id: pre
         env:
@@ -46,9 +47,15 @@ jobs:
           S_T=$(curl -sf --max-time 30 "$SITE/summary_latest.json" | python3 -c "import json,sys; print(json.load(sys.stdin).get('trade_date',''))" || echo "")
           M=$(curl -sf --max-time 30 "$SITE/margin_latest.json" | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('as_of',''), d.get('generated_at',''))" || echo "")
           M_ASOF=${M%% *}; M_GEN=${M#* }
-          echo "預期交易日=$T｜網站股價日=$S_T｜融資資料日=$M_ASOF（產生於 $M_GEN）"
-          if [ "$S_T" = "$T" ] && [ "$M_ASOF" = "$T" ] && [[ "$M_GEN" > "${T}T21:00" ]]; then
-            echo "::notice::網站已更新到 $T（含融資融券）→ 不用補跑"; echo "skip=1" >> "$GITHUB_OUTPUT"
+          # 節目集數：公開 RSS 的集數（數 <item>）比網站上 podcast_latest.json 的多 → 有新集數還沒上線，也要補跑一次（RSS 抓不到就當作沒有新集）
+          P_RSS=$(curl -sfL --max-time 30 -H "Cache-Control: no-cache" "https://anchor.fm/s/1069f95f0/podcast/rss" | python3 -c "import re,sys; print(len(re.findall(r'<item[ >]', sys.stdin.read())))" 2>/dev/null || echo 0)
+          P_LIVE=$(curl -sf --max-time 30 "$SITE/podcast_latest.json" | python3 -c "import json,sys; print(len(json.load(sys.stdin).get('episodes') or []))" 2>/dev/null || echo 0)
+          [[ "$P_RSS" =~ ^[0-9]+$ ]] || P_RSS=0; [[ "$P_LIVE" =~ ^[0-9]+$ ]] || P_LIVE=0
+          echo "預期交易日=$T｜網站股價日=$S_T｜融資資料日=$M_ASOF（產生於 $M_GEN）｜節目集數 RSS=$P_RSS／網站=$P_LIVE"
+          if [ "$S_T" = "$T" ] && [ "$M_ASOF" = "$T" ] && [[ "$M_GEN" > "${T}T21:00" ]] && [ "$P_RSS" -le "$P_LIVE" ]; then
+            echo "::notice::網站已更新到 $T（含融資融券），節目集數也是最新 → 不用補跑"; echo "skip=1" >> "$GITHUB_OUTPUT"
+          elif [ "$S_T" = "$T" ] && [ "$M_ASOF" = "$T" ] && [[ "$M_GEN" > "${T}T21:00" ]]; then
+            echo "::notice::股價與融資融券都是最新，但 RSS 有新集數（$P_RSS > $P_LIVE）→ 補跑（只為了更新節目集數）"; echo "skip=0" >> "$GITHUB_OUTPUT"
           else
             echo "::notice::網站還沒更新完整（或 $T 是休市日）→ 補跑"; echo "skip=0" >> "$GITHUB_OUTPUT"
           fi
