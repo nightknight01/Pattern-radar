@@ -5,7 +5,7 @@
 name: 大戶週報每週觸發
 on:
   schedule:
-    - cron: "0 2 * * 6"      # 台北週六 10:00（集保週五資料週六上午前已公布；GitHub 排程可能晚 5–30 分）
+    - cron: "17 2 * * 6"     # 台北週六 10:17（2026-12-09 避開整點）（集保週五資料週六上午前已公布；GitHub 排程可能晚 5–30 分）
   workflow_dispatch:
 permissions:
   actions: write
