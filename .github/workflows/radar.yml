@@ -1,11 +1,13 @@
 # 型態雷達：每個交易日盤後自動更新（抓資料 → 掃描 → 回測 → 寄信 → 更新網站）
 # 這個檔案要放在 .github/workflows/radar.yml
+# 2026-12-09：排程避開 :00／:30（GitHub 最塞的時段，12/7–12/8 實測每次晚 11–14 小時），並加早上 07:17 補跑。
 name: 型態雷達每日更新
 on:
   schedule:
-    - cron: "0 7 * * 1-5"     # 台北 15:00（收盤後 1.5 小時；GitHub 排程可能晚 5–30 分）
-    - cron: "30 9 * * 1-5"    # 台北 17:30（補三大法人，約 16:00–16:30 公布）
-    - cron: "30 13 * * 1-5"   # 台北 21:30（補融資融券，約 21:00 公布）
+    - cron: "17 7 * * 1-5"    # 台北 15:17（股價＋型態訊號）
+    - cron: "47 9 * * 1-5"    # 台北 17:47（補三大法人，約 16:00–16:30 公布）
+    - cron: "47 13 * * 1-5"   # 台北 21:47（補融資融券，約 21:00 公布）
+    - cron: "17 23 * * 1-5"   # 台北週二～週六 07:17 補跑：先檢查網站是否已更新到前一個交易日，已更新就直接結束
   workflow_dispatch:
     inputs:
       force:
@@ -28,16 +30,42 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy_retry.outputs.page_url || steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      # 只有 07:17 補跑會做這個檢查；其他排程與手動執行一律照跑。
+      - name: 補跑前檢查（已更新就略過）
+        id: pre
+        env:
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
+          SITE: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}
+        run: |
+          if [ "$EVENT_SCHEDULE" != "17 23 * * 1-5" ]; then echo "skip=0" >> "$GITHUB_OUTPUT"; exit 0; fi
+          export TZ=Asia/Taipei
+          # 預期的交易日 = 台北「今天」之前最近的一個平日
+          T=$(python3 -c "import datetime as d; t=d.date.today()-d.timedelta(days=1)
+          while t.weekday()>4: t-=d.timedelta(days=1)
+          print(t)")
+          S_T=$(curl -sf --max-time 30 "$SITE/summary_latest.json" | python3 -c "import json,sys; print(json.load(sys.stdin).get('trade_date',''))" || echo "")
+          M=$(curl -sf --max-time 30 "$SITE/margin_latest.json" | python3 -c "import json,sys; d=json.load(sys.stdin); print(d.get('as_of',''), d.get('generated_at',''))" || echo "")
+          M_ASOF=${M%% *}; M_GEN=${M#* }
+          echo "預期交易日=$T｜網站股價日=$S_T｜融資資料日=$M_ASOF（產生於 $M_GEN）"
+          if [ "$S_T" = "$T" ] && [ "$M_ASOF" = "$T" ] && [[ "$M_GEN" > "${T}T21:00" ]]; then
+            echo "::notice::網站已更新到 $T（含融資融券）→ 不用補跑"; echo "skip=1" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::網站還沒更新完整（或 $T 是休市日）→ 補跑"; echo "skip=0" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.pre.outputs.skip != '1'
+        uses: actions/checkout@v7
+      - if: steps.pre.outputs.skip != '1'
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
       - name: 解壓程式
+        if: steps.pre.outputs.skip != '1'
         run: |
           unzip -q -o app.zip -d _build
           pip install -q -r _build/pipeline/ci/requirements.txt
       - name: 每日批次
         id: run
+        if: steps.pre.outputs.skip != '1'
         env:
           GH_TOKEN: ${{ github.token }}
           FORCE: ${{ inputs.force }}
@@ -47,23 +75,28 @@ jobs:
           SMTP_HOST: ${{ secrets.SMTP_HOST }}
           SMTP_PORT: ${{ secrets.SMTP_PORT }}
         run: bash _build/pipeline/ci/run_ci.sh
-      - uses: actions/configure-pages@v6
-      - uses: actions/upload-pages-artifact@v5
+      - if: steps.pre.outputs.skip != '1'
+        uses: actions/configure-pages@v6
+      - if: steps.pre.outputs.skip != '1'
+        uses: actions/upload-pages-artifact@v5
         with:
           path: _build/web
       # deploy-pages 偶爾在 artifact 剛上傳時讀不到（Error: No artifacts named "github-pages"；Fetching artifact metadata failed）。等一下再部署，失敗再重試一次。
       - name: 等待 Pages artifact 可讀
+        if: steps.pre.outputs.skip != '1'
         run: sleep 15
       - id: deploy
+        if: steps.pre.outputs.skip != '1'
         uses: actions/deploy-pages@v5
         continue-on-error: true
       - name: 重試前再等
-        if: steps.deploy.outcome == 'failure'
+        if: steps.pre.outputs.skip != '1' && steps.deploy.outcome == 'failure'
         run: sleep 20
       - id: deploy_retry
-        if: steps.deploy.outcome == 'failure'
+        if: steps.pre.outputs.skip != '1' && steps.deploy.outcome == 'failure'
         uses: actions/deploy-pages@v5
       - name: 結果
+        if: steps.pre.outputs.skip != '1'
         env:
           DEPLOY1: ${{ steps.deploy.outcome }}
           DEPLOY2: ${{ steps.deploy_retry.outcome }}
